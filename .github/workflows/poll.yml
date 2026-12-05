@@ -1,0 +1,40 @@
+name: Yeni commit kontrolü
+
+# Özel depodaki claude/* dallarında derlenmemiş yeni bir commit varsa derlemeyi başlatır.
+# Böylece özel depoda hiç Actions dakikası harcanmaz.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: poll
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kontrol et
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPO: CalpDev/FocusKeeper
+        run: |
+          set -e
+          BRANCHES=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$SOURCE_REPO/branches?per_page=100" --jq '.[].name' | grep -E '^claude/' || true)
+          RECENT=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?per_page=50" --jq '.workflow_runs[].display_title')
+          for BRANCH in $BRANCHES; do
+            SHA=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$SOURCE_REPO/commits/$BRANCH" --jq .sha)
+            if grep -q "${SHA::7}" <<<"$RECENT"; then
+              echo "$BRANCH @ ${SHA::7}: zaten derlendi"
+              continue
+            fi
+            echo "$BRANCH @ ${SHA::7}: derleme başlatılıyor"
+            gh workflow run build.yml -R "$GITHUB_REPOSITORY" -f ref="$SHA" -f branch="$BRANCH"
+          done

@@ -14,18 +14,22 @@ on:
         description: "Derlenecek dal ya da commit (özel depoda)"
         required: true
         default: claude/ipad-pdf-focus-app-ettxu5
+      branch:
+        description: "Commit verildiyse hangi dala ait olduğu (dosya adı için)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-${{ github.event.client_payload.ref || inputs.ref }}
+  group: build-${{ github.event.client_payload.ref || inputs.branch || inputs.ref }}
   cancel-in-progress: true
 
 env:
   SOURCE_REPO: CalpDev/FocusKeeper
   SRC_SHA: ${{ github.event.client_payload.sha || inputs.ref }}
-  SRC_REF: ${{ github.event.client_payload.ref || inputs.ref }}
+  SRC_REF: ${{ github.event.client_payload.ref || inputs.branch || inputs.ref }}
   APP_NAME: FocusKeeper
 
 jobs:
