@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.102",
+          "buildVersion": "102",
+          "date": "2026-12-05T13:59:13Z",
+          "localizedDescription": "CI: simülatör testini hızlandır (açık depodakiyle aynı)",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-102/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2702473,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.101",
           "buildVersion": "101",
           "date": "2026-12-05T13:48:04Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Konfeti: derleyicinin çözemediği ifadeyi tiplerle ayır",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-66/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2530034,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.0",
-          "buildVersion": "64",
-          "date": "2026-12-05T02:36:40Z",
-          "localizedDescription": "Glisse tasarım değişikliklerini geri al (f7c98d2 durumuna dön)",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-64/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2400970,
           "minOSVersion": "17.0"
         }
       ],
