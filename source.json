@@ -18,6 +18,15 @@
       "versions": [
         {
           "version": "1.0.0",
+          "buildVersion": "62",
+          "date": "2026-12-05T02:26:23Z",
+          "localizedDescription": "Liquid Glass tasarımı: cam kartlar, renkli zemin, cam araç çubukları ve düğmeler",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-62/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2421666,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "1.0.0",
           "buildVersion": "61",
           "date": "2026-12-05T02:16:00Z",
           "localizedDescription": "Yeni uygulama simgesi; SideStore simgesi değişince güncellensin",
