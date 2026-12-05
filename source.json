@@ -4,7 +4,7 @@
   "subtitle": "FocusKeeper'ın henüz yayımlanmamış geliştirme derlemeleri",
   "description": "Her geliştirme derlemesi otomatik olarak buraya eklenir.",
   "iconURL": "https://raw.githubusercontent.com/CalpDev/focuskeeper-builds/main/icon.png",
-  "tintColor": "#0A84FF",
+  "tintColor": "#587AE1",
   "apps": [
     {
       "name": "FocusKeeper",
@@ -13,9 +13,18 @@
       "subtitle": "PDF okuma, not alma ve odak takibi",
       "localizedDescription": "iPad için PDF okuyucu: Apple Pencil ile not, otomatik odak süresi ölçümü, istatistikler ve başarımlar.",
       "iconURL": "https://raw.githubusercontent.com/CalpDev/focuskeeper-builds/main/icon.png",
-      "tintColor": "#0A84FF",
+      "tintColor": "#587AE1",
       "category": "education",
       "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "64",
+          "date": "2026-12-05T02:36:40Z",
+          "localizedDescription": "Glisse tasarım değişikliklerini geri al (f7c98d2 durumuna dön)",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-64/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2400970,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "1.0.0",
           "buildVersion": "63",
