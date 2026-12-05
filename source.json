@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.66",
+          "buildVersion": "66",
+          "date": "2026-12-05T13:10:06Z",
+          "localizedDescription": "Konfeti: derleyicinin çözemediği ifadeyi tiplerle ayır",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-66/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2530034,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.0",
           "buildVersion": "64",
           "date": "2026-12-05T02:36:40Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Yeni uygulama simgesi; SideStore simgesi değişince güncellensin",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-61/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2400960,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.0",
-          "buildVersion": "60",
-          "date": "2026-12-05T02:11:47Z",
-          "localizedDescription": "SideStore: source.json yokken 404 gövdesini sha sanma",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-60/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 1893738,
           "minOSVersion": "17.0"
         }
       ],
