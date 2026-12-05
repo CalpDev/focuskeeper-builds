@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.108",
+          "buildVersion": "108",
+          "date": "2026-12-05T18:19:45Z",
+          "localizedDescription": "Rank: bir haftalık aradan sonra ortalama ilk çalışılan günden başlar",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-108/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2853177,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.107",
           "buildVersion": "107",
           "date": "2026-12-05T17:45:21Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Isı haritası ve hafta grafiği widget'ları, widget renk/zemin seçimi",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-104/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2834250,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.103",
-          "buildVersion": "103",
-          "date": "2026-12-05T16:04:48Z",
-          "localizedDescription": "Oturum planı: eklenecek dosyalar klasöre göre gruplu, klasörü toptan ekleme",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-103/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2722733,
           "minOSVersion": "17.0"
         }
       ],
