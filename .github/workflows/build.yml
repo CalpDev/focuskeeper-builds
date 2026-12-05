@@ -18,6 +18,11 @@ on:
         description: "Commit verildiyse hangi dala ait olduğu (dosya adı için)"
         required: false
         default: ""
+      screenshots:
+        description: "Simülatörde açılış testi ve ekran görüntüleri"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -169,8 +174,10 @@ jobs:
           echo "SideStore kaynağı: https://raw.githubusercontent.com/$BUILDS_REPO/main/source.json"
 
   # Simülatörde açılış testi: örnek verilerle uygulamayı başlatır ve ekran görüntüleri alır.
+  # Yalnızca istenince (screenshots: true): her derlemede ~12 dk sürdüğü için varsayılan kapalı.
   smoke-test:
     name: Simülatör açılış testi
+    if: ${{ inputs.screenshots || github.event.client_payload.screenshots }}
     runs-on: macos-15
     timeout-minutes: 40
     defaults:
