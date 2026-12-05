@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.101",
+          "buildVersion": "101",
+          "date": "2026-12-05T13:48:04Z",
+          "localizedDescription": "CI: dal derlemeleri açık derleme deposunda (ücretsiz macOS dakikaları); burada yalnızca sinyal işi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-101/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2702469,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.68",
           "buildVersion": "68",
           "date": "2026-12-05T13:22:51Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Glisse tasarım değişikliklerini geri al (f7c98d2 durumuna dön)",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-64/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2400970,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.0",
-          "buildVersion": "63",
-          "date": "2026-12-05T02:28:20Z",
-          "localizedDescription": "Glisse sitesine göre: düz siyaha yakın zemin, ince kenarlıklı kartlar, nötr seçim, iOS mavisi",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-63/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2431657,
           "minOSVersion": "17.0"
         }
       ],
