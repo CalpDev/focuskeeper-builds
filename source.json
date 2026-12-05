@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.106",
+          "buildVersion": "106",
+          "date": "2026-12-05T17:39:55Z",
+          "localizedDescription": "Geri al: silinen çizgilerin bir sonraki çizgide geri gelmesi düzeltildi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-106/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2846241,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.105",
           "buildVersion": "105",
           "date": "2026-12-05T17:31:33Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "CI: simülatör testini hızlandır (açık depodakiyle aynı)",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-102/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2702473,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.101",
-          "buildVersion": "101",
-          "date": "2026-12-05T13:48:04Z",
-          "localizedDescription": "CI: dal derlemeleri açık derleme deposunda (ücretsiz macOS dakikaları); burada yalnızca sinyal işi",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-101/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2702469,
           "minOSVersion": "17.0"
         }
       ],
