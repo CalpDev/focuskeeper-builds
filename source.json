@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.104",
+          "buildVersion": "104",
+          "date": "2026-12-05T16:20:32Z",
+          "localizedDescription": "Isı haritası ve hafta grafiği widget'ları, widget renk/zemin seçimi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-104/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2834250,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.103",
           "buildVersion": "103",
           "date": "2026-12-05T16:04:48Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Ana ekrana tek paragraflık yapay zekâ yorumu; sade modda pano yerine boş durum",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-68/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2549984,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.67",
-          "buildVersion": "67",
-          "date": "2026-12-05T13:11:53Z",
-          "localizedDescription": "Sade mod: rank, seri, başarımlar, oturum özeti ve kutlamayı tek anahtarla gizle",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-67/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2535893,
           "minOSVersion": "17.0"
         }
       ],
