@@ -1,0 +1,267 @@
+name: FocusKeeper derlemesi
+
+# Kaynak kod özel CalpDev/FocusKeeper deposunda durur; bu açık depoya commit edilmez.
+# Özel depodaki her dal push'u buraya "build" sinyali gönderir; burada kod SOURCE_TOKEN ile
+# yalnızca derleme sırasında çekilir, derlenir ve SideStore kaynağına (source.json) yayımlanır.
+run-name: "FocusKeeper ${{ github.event.client_payload.ref || inputs.ref }} @ ${{ github.event.client_payload.short || inputs.ref }}"
+
+on:
+  repository_dispatch:
+    types: [build]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Derlenecek dal ya da commit (özel depoda)"
+        required: true
+        default: claude/ipad-pdf-focus-app-ettxu5
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.event.client_payload.ref || inputs.ref }}
+  cancel-in-progress: true
+
+env:
+  SOURCE_REPO: CalpDev/FocusKeeper
+  SRC_SHA: ${{ github.event.client_payload.sha || inputs.ref }}
+  SRC_REF: ${{ github.event.client_payload.ref || inputs.ref }}
+  APP_NAME: FocusKeeper
+
+jobs:
+  build:
+    name: Derle ve IPA üret
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Kaynak kodu al (özel depo)
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SRC_SHA }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src
+          persist-credentials: false
+
+      - name: Derleme numarası
+        # Önceki derlemeler özel depoda 1..99 aralığındaydı; SideStore'un sürümü yeni sayması için +100.
+        run: echo "BUILD_NUMBER=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
+
+      - name: Xcode sürümü
+        run: |
+          # En güncel kararlı Xcode'u seç (beta olmayan)
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          echo "Seçilen: $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: XcodeGen kur
+        run: brew install xcodegen
+
+      - name: Xcode projesini oluştur
+        run: xcodegen generate
+
+      - name: Release derlemesi (imzasız)
+        run: |
+          set -o pipefail
+          # Sürüm: v* etiketinde etiketin kendisi; diğer derlemelerde 1.0.<derleme no>,
+          # böylece SideStore her yeni derlemeyi ayrı bir sürüm olarak görür ve güncelleme önerir.
+          BASE=$(grep -m1 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([0-9]+)\.([0-9]+).*/\1.\2/')
+          MARKETING="$BASE.$BUILD_NUMBER"
+          echo "Sürüm: $MARKETING ($BUILD_NUMBER)"
+          xcodebuild \
+            -project "$APP_NAME.xcodeproj" \
+            -scheme "$APP_NAME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=$BUILD_NUMBER \
+            MARKETING_VERSION="$MARKETING" \
+            build | tee xcodebuild.log | grep -E "error:|warning: unre|\*\* BUILD" || true
+          # .app klasörü derleme başarısız olsa da oluşabilir; kesin sonuç xcodebuild çıktısındadır.
+          grep -q "\*\* BUILD SUCCEEDED \*\*" xcodebuild.log
+          test -d "build/Build/Products/Release-iphoneos/$APP_NAME.app"
+
+      - name: Derleme uyarılarını göster
+        if: always()
+        run: grep -E "warning:" xcodebuild.log | grep -v "appintentsmetadataprocessor" | sed -E 's#^.*/FocusKeeper/FocusKeeper/##' | sort -u | head -n 60 || true
+
+      - name: Derleme hatalarını göster
+        if: failure()
+        # Açık depo: günlükte kod satırları değil, yalnızca hata mesajları görünür.
+        run: grep -E "error:" xcodebuild.log | sed -E 's#^.*/src/##' | sort -u | head -n 60 || true
+
+      - name: IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R "build/Build/Products/Release-iphoneos/$APP_NAME.app" Payload/
+          APP="Payload/$APP_NAME.app"
+          test -d "$APP/PlugIns/FocusKeeperWidgets.appex"
+          # Geçici (ad-hoc) imza: yan yükleme araçları yeniden imzalarken App Group yetkisini buradan okur.
+          codesign --force --sign - --entitlements Widgets/FocusKeeperWidgets.entitlements "$APP/PlugIns/FocusKeeperWidgets.appex"
+          codesign --force --sign - --entitlements FocusKeeper/FocusKeeper.entitlements "$APP"
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -A2 application-groups || true
+          VERSION="${SRC_REF//\//-}"
+          IPA="$APP_NAME-$VERSION.ipa"
+          zip -qry "$IPA" Payload
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+          # İndirilen dosyanın eksiksiz olduğunu doğrulamak için boyut ve SHA-256 sürüm notlarına yazılır.
+          echo "IPA_SIZE=$(stat -f%z "$IPA")" >> "$GITHUB_ENV"
+          echo "IPA_SHA=$(shasum -a 256 "$IPA" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          ls -lh "$IPA"
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.APP_NAME }}-ipa
+          path: src/${{ env.IPA }}
+          retention-days: 14
+
+      - name: SideStore kaynağını güncelle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILDS_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          TAG="dev-$BUILD_NUMBER"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "Payload/$APP_NAME.app/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "Payload/$APP_NAME.app/Info.plist")
+          NOTES=$(git log -1 --format=%s)
+          # 1) Simge değiştiyse güncelle.
+          sips -Z 512 FocusKeeper/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png --out icon.png >/dev/null
+          ICON_SHA=$(gh api "repos/$BUILDS_REPO/contents/icon.png" --jq .sha 2>/dev/null || true)
+          if [[ ! "$ICON_SHA" =~ ^[0-9a-f]{40}$ ]]; then ICON_SHA=""; fi
+          if [ "$ICON_SHA" != "$(git hash-object icon.png)" ]; then
+            ICON_ARGS=(-X PUT "repos/$BUILDS_REPO/contents/icon.png" -f message="Simge" -f content="$(base64 -i icon.png)")
+            if [ -n "$ICON_SHA" ]; then ICON_ARGS+=(-f sha="$ICON_SHA"); fi
+            gh api "${ICON_ARGS[@]}" >/dev/null
+          fi
+          # 2) IPA'yı bu derlemeye özel ön sürüm olarak yayımla.
+          gh release delete "$TAG" --repo "$BUILDS_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$TAG" "$IPA" --repo "$BUILDS_REPO" --prerelease --target main \
+            --title "Geliştirme derlemesi $BUILD" --notes "$NOTES"
+          # 3) source.json'a yeni sürümü ekle, en fazla 5 sürüm tut.
+          SHA=$(gh api "repos/$BUILDS_REPO/contents/source.json" --jq .sha 2>/dev/null || true)
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then SHA=""; fi
+          if [ -n "$SHA" ]; then
+            gh api "repos/$BUILDS_REPO/contents/source.json" -H "Accept: application/vnd.github.raw" > old-source.json || rm -f old-source.json
+          fi
+          DROPPED=$(BUILDS_REPO="$BUILDS_REPO" TAG="$TAG" IPA_NAME="$IPA" VERSION="$VERSION" BUILD="$BUILD" \
+            NOTES="$NOTES" OLD_SOURCE=old-source.json OUT=source.json KEEP=5 \
+            python3 .github/scripts/sidestore_source.py)
+          ARGS=(-X PUT "repos/$BUILDS_REPO/contents/source.json" -f message="Derleme $BUILD" -f content="$(base64 -i source.json)")
+          if [ -n "$SHA" ]; then ARGS+=(-f sha="$SHA"); fi
+          gh api "${ARGS[@]}" >/dev/null
+          # 4) Kaynaktan düşen eski sürümleri sil.
+          for old in $DROPPED; do gh release delete "$old" --repo "$BUILDS_REPO" --yes --cleanup-tag || true; done
+          echo "SideStore kaynağı: https://raw.githubusercontent.com/$BUILDS_REPO/main/source.json"
+
+  # Simülatörde açılış testi: örnek verilerle uygulamayı başlatır ve ekran görüntüleri alır.
+  smoke-test:
+    name: Simülatör açılış testi
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Kaynak kodu al (özel depo)
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SRC_SHA }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src
+          persist-credentials: false
+
+      - name: Xcode ve XcodeGen
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          brew install xcodegen
+          xcodegen generate
+
+      - name: iPad simülatörünü başlat
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          devs=[d for rt,ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+          ipads=[d for d in devs if "iPad Pro" in d["name"] and "13" in d["name"]] or [d for d in devs if "iPad" in d["name"]]
+          print(ipads[-1]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 || true
+
+      - name: Simülatör için derle
+        run: |
+          set -o pipefail
+          xcodebuild -project FocusKeeper.xcodeproj -scheme FocusKeeper -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > simbuild.log 2>&1 \
+            || { grep -E "error:" simbuild.log | sed -E 's#^.*/src/##' | sort -u | head -n 60; exit 1; }
+          tail -n 3 simbuild.log
+
+      - name: Uygulamayı ekran görüntüleri için kur
+        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/FocusKeeper.app
+
+      - name: Ekran görüntüleri
+        run: |
+          mkdir -p screenshots
+          BUNDLE=com.focuskeeper.app
+          shot () {
+            NAME=$1; shift
+            xcrun simctl terminate "$UDID" $BUNDLE 2>/dev/null || true
+            xcrun simctl launch "$UDID" $BUNDLE -uiDemo "$@"
+            sleep 9
+            if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+              echo "::error::Uygulama çöktü: $NAME"
+              CRASHED=1
+            fi
+            xcrun simctl io "$UDID" screenshot "screenshots/$NAME.png"
+          }
+          CRASHED=0
+          shot 1-library -uiFolder
+          shot 2-reader -uiOpenFirst
+          xcrun simctl ui "$UDID" appearance dark
+          shot 3-stats-dark -uiStats
+          xcrun simctl ui "$UDID" appearance light
+          shot 4-stats-monthly -uiStats -uiMonthly
+          shot 5-stats-daily -uiStats -uiDaily
+          shot 6-achievements -uiAchievements
+          shot 7-import-folder -uiImportPrompt
+          shot 8-split -uiSplit
+          shot 10-split-full -uiSplit -uiFull
+          shot 9-select -uiSelect -uiFolder
+          shot 11-night -uiOpenFirst -uiNight
+          shot 12-widgets -uiWidgets
+          shot 13-settings -uiSettings
+          shot 14-summary -uiSummary
+          shot 15-goal -uiGoal
+          shot 16-discreet -uiDiscreet -uiFolder
+          shot 17-plan -uiPlan
+          shot 18-plan-editor -uiPlan -uiPlanEditor
+          # Günlükte görüntüleyebilmek için küçültülmüş JPEG'leri base64 olarak yazdır
+          for f in screenshots/*.png; do
+            sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "SCREENSHOT_BEGIN $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 4000
+            echo "SCREENSHOT_END"
+          done
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "FocusKeeper"' --style compact 2>/dev/null | grep -iE "fault|fatal|error" | head -n 40 || true
+          test "$CRASHED" = "0"
+
+      - name: Ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: src/screenshots/*.png
+          retention-days: 14
