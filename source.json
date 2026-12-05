@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.68",
+          "buildVersion": "68",
+          "date": "2026-12-05T13:22:51Z",
+          "localizedDescription": "Ana ekrana tek paragraflık yapay zekâ yorumu; sade modda pano yerine boş durum",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-68/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2549984,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.67",
           "buildVersion": "67",
           "date": "2026-12-05T13:11:53Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Glisse sitesine göre: düz siyaha yakın zemin, ince kenarlıklı kartlar, nötr seçim, iOS mavisi",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-63/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2431657,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.0",
-          "buildVersion": "62",
-          "date": "2026-12-05T02:26:23Z",
-          "localizedDescription": "Liquid Glass tasarımı: cam kartlar, renkli zemin, cam araç çubukları ve düğmeler",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-62/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2421666,
           "minOSVersion": "17.0"
         }
       ],
