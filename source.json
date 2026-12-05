@@ -1,0 +1,38 @@
+{
+  "name": "FocusKeeper Geliştirme",
+  "identifier": "com.focuskeeper.source.dev",
+  "subtitle": "FocusKeeper'ın henüz yayımlanmamış geliştirme derlemeleri",
+  "description": "Her geliştirme derlemesi otomatik olarak buraya eklenir.",
+  "iconURL": "https://raw.githubusercontent.com/CalpDev/focuskeeper-builds/main/icon.png",
+  "tintColor": "#587AE1",
+  "apps": [
+    {
+      "name": "FocusKeeper",
+      "bundleIdentifier": "com.focuskeeper.app",
+      "developerName": "CalpDev",
+      "subtitle": "PDF okuma, not alma ve odak takibi",
+      "localizedDescription": "iPad için PDF okuyucu: Apple Pencil ile not, otomatik odak süresi ölçümü, istatistikler ve başarımlar.",
+      "iconURL": "https://raw.githubusercontent.com/CalpDev/focuskeeper-builds/main/icon.png",
+      "tintColor": "#587AE1",
+      "category": "education",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "60",
+          "date": "2026-12-05T02:11:47Z",
+          "localizedDescription": "SideStore: source.json yokken 404 gövdesini sha sanma",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-60/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 1893738,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
