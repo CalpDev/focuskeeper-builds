@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.105",
+          "buildVersion": "105",
+          "date": "2026-12-05T17:31:33Z",
+          "localizedDescription": "Kalemle yazma: kaybolan/geç görünen çizgiler ve çalışmayan geri alma düzeltildi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-105/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2844909,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.104",
           "buildVersion": "104",
           "date": "2026-12-05T16:20:32Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "CI: dal derlemeleri açık derleme deposunda (ücretsiz macOS dakikaları); burada yalnızca sinyal işi",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-101/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2702469,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.68",
-          "buildVersion": "68",
-          "date": "2026-12-05T13:22:51Z",
-          "localizedDescription": "Ana ekrana tek paragraflık yapay zekâ yorumu; sade modda pano yerine boş durum",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-68/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2549984,
           "minOSVersion": "17.0"
         }
       ],
