@@ -86,6 +86,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CURRENT_PROJECT_VERSION=$BUILD_NUMBER \
             MARKETING_VERSION="$MARKETING" \
             build | tee xcodebuild.log | grep -E "error:|warning: unre|\*\* BUILD" || true
@@ -200,21 +201,25 @@ jobs:
           ipads=[d for d in devs if "iPad Pro" in d["name"] and "13" in d["name"]] or [d for d in devs if "iPad" in d["name"]]
           print(ipads[-1]["udid"])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
+          # Açılışı beklemeden derlemeye geç: simülatör derleme sürerken arka planda açılır.
           xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 || true
 
       - name: Simülatör için derle
         run: |
           set -o pipefail
+          # Yalnızca bu simülatörün mimarisi (arm64) için ve dizinleme olmadan: yaklaşık yarı süre.
           xcodebuild -project FocusKeeper.xcodeproj -scheme FocusKeeper -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -sdk iphonesimulator -destination "id=$UDID" \
+            ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > simbuild.log 2>&1 \
             || { grep -E "error:" simbuild.log | sed -E 's#^.*/src/##' | sort -u | head -n 60; exit 1; }
           tail -n 3 simbuild.log
 
       - name: Uygulamayı ekran görüntüleri için kur
-        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/FocusKeeper.app
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/FocusKeeper.app
 
       - name: Ekran görüntüleri
         run: |
@@ -224,7 +229,7 @@ jobs:
             NAME=$1; shift
             xcrun simctl terminate "$UDID" $BUNDLE 2>/dev/null || true
             xcrun simctl launch "$UDID" $BUNDLE -uiDemo "$@"
-            sleep 9
+            sleep 6
             if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
               echo "::error::Uygulama çöktü: $NAME"
               CRASHED=1
