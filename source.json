@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.116",
+          "buildVersion": "116",
+          "date": "2026-12-24T20:44:54Z",
+          "localizedDescription": "Kurul: ilk gün plan çizgisi taşması ve soluk ders satırları düzeltildi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-116/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 3095575,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.115",
           "buildVersion": "115",
           "date": "2026-12-24T20:30:47Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Ekran görüntüsü testi: kurul ve PPTX çevirisi",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-111/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2849169,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.110",
-          "buildVersion": "110",
-          "date": "2026-12-24T19:25:38Z",
-          "localizedDescription": "KurulStore: CoreGraphics içe aktarımı",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-110/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2845078,
           "minOSVersion": "17.0"
         }
       ],
