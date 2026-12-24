@@ -259,8 +259,9 @@ jobs:
           shot 12-widgets -uiWidgets
           shot 13-settings -uiSettings
           shot 14-kurul -uiKurul
-          shot 15-kurul-list -uiKurul -uiKurulList
           shot 16-kurul-reader -uiKurul -uiOpenFirst
+          shot 15-kurul-detail -uiKurul -uiKurulTodoist -uiKurulList -uiKurulDetail
+          shot 18-kurul-edit -uiKurulEdit
           # PowerPoint → PDF çevirisi: üç slaytlık örnek sunum
           python3 -m venv pptxenv && pptxenv/bin/pip -q install python-pptx
           pptxenv/bin/python -c 'exec("from pptx import Presentation\np=Presentation()\nfor i in range(3):\n s=p.slides.add_slide(p.slide_layouts[1]); s.shapes.title.text=\"Slayt %d\"%(i+1); s.placeholders[1].text=\"Kalp fizyolojisi\\nİkinci madde\"\np.save(\"demo.pptx\")")'
