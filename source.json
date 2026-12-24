@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.115",
+          "buildVersion": "115",
+          "date": "2026-12-24T20:30:47Z",
+          "localizedDescription": "Kurul: dashboardCard erişim düzeyi düzeltildi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-115/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 3096447,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.113",
           "buildVersion": "113",
           "date": "2026-12-24T20:17:44Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "KurulStore: CoreGraphics içe aktarımı",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-110/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2845078,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.108",
-          "buildVersion": "108",
-          "date": "2026-12-05T18:19:45Z",
-          "localizedDescription": "Rank: bir haftalık aradan sonra ortalama ilk çalışılan günden başlar",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-108/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2853177,
           "minOSVersion": "17.0"
         }
       ],
