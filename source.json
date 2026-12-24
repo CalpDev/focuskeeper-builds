@@ -17,6 +17,15 @@
       "category": "education",
       "versions": [
         {
+          "version": "1.0.112",
+          "buildVersion": "112",
+          "date": "2026-12-24T19:50:52Z",
+          "localizedDescription": "Kurul: aynı slaytın gün içinde yeniden sayılması düzeltildi",
+          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-112/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
+          "size": 2850616,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.0.111",
           "buildVersion": "111",
           "date": "2026-12-24T19:39:22Z",
@@ -50,15 +59,6 @@
           "localizedDescription": "Çizgi sabitleme yazarken tuvale dokunmuyor",
           "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-107/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
           "size": 2848822,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.0.106",
-          "buildVersion": "106",
-          "date": "2026-12-05T17:39:55Z",
-          "localizedDescription": "Geri al: silinen çizgilerin bir sonraki çizgide geri gelmesi düzeltildi",
-          "downloadURL": "https://github.com/CalpDev/focuskeeper-builds/releases/download/dev-106/FocusKeeper-claude-ipad-pdf-focus-app-ettxu5.ipa",
-          "size": 2846241,
           "minOSVersion": "17.0"
         }
       ],
