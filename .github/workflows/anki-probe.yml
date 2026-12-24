@@ -1,0 +1,39 @@
+# Geçici deneme: Anki çekirdeği iPad için derleniyor mu?
+name: anki-probe
+on:
+  push:
+    branches: [main]
+    paths: [probe/**, .github/workflows/anki-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-ios, aarch64-apple-ios-sim]
+    env:
+      IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: |
+          git clone -q --depth 1 --branch 26.11 https://github.com/ankitects/anki anki || git clone -q --depth 1 https://github.com/ankitects/anki anki
+          cd anki && git log -1 --format=%H
+          git submodule update --init --depth 1 ftl/core-repo ftl/qt-repo
+          mkdir -p rslib/examples && cp ../probe/ios_probe.rs rslib/examples/
+          brew install -q protobuf && export PROTOC=$(which protoc)
+          rustup target add ${{ matrix.target }}
+          cargo build -q --release -p anki --example ios_probe --target ${{ matrix.target }}
+          B=target/${{ matrix.target }}/release/examples/ios_probe
+          file $B; xcrun vtool -show-build $B | head -8
+          echo "PROBE_SIZE ${{ matrix.target }} $(stat -f %z $B) zip $(gzip -c $B | wc -c)"
+      - name: Simülatörde çalıştır
+        if: endsWith(matrix.target, '-sim')
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if 'iPad' in d['name']][-1])")
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID
+          xcrun simctl spawn $UDID $PWD/anki/target/aarch64-apple-ios-sim/release/examples/ios_probe | sed 's/^/PROBE_RUN /'
