@@ -1,0 +1,105 @@
+name: Kurul derlemesi
+
+# Kurul'un kodu özel CalpDev/FocusKeeper deposunda (Kurul/ klasörü) durur ve bu açık depoya yazılmaz;
+# yalnızca derleme sırasında SOURCE_TOKEN ile çekilir. Derlemek için kurul.json değiştirilip bu dala gönderilir:
+#   sha: derlenecek commit, shots: ekran görüntüsü alınacak sayfalar (boşsa alınmaz), publish: IPA yayımlansın mı
+on:
+  push:
+    branches: ["claude/inspiring-gates-qg9qiy"]
+    paths: ["kurul.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurul-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      sha: ${{ steps.c.outputs.sha }}
+      shots: ${{ steps.c.outputs.shots }}
+      publish: ${{ steps.c.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: c
+        run: jq -r '"sha=\(.sha)\nshots=\(.shots // "")\npublish=\(.publish // false)"' kurul.json >> "$GITHUB_OUTPUT"
+
+  ipa:
+    name: Derle ve IPA üret
+    needs: config
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults: { run: { working-directory: src/Kurul/ios } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: CalpDev/FocusKeeper, ref: "${{ needs.config.outputs.sha }}", token: "${{ secrets.SOURCE_TOKEN }}", path: src, persist-credentials: false }
+      - name: Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"; xcodebuild -version
+          brew install xcodegen >/dev/null; xcodegen generate
+      - name: Derle
+        run: |
+          VERSION=1.0.${{ github.run_number }}
+          xcodebuild -project Kurul.xcodeproj -scheme Kurul -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 || true
+          # Açık depo: günlükte kod satırı değil, yalnızca hata iletileri görünür.
+          grep -E "error:" build.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 80 || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
+          grep -E "warning:" build.log | grep "/Kurul/ios/" | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 30 || true
+      - name: Paketle
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Kurul.app
+          codesign -f -s - --entitlements Widget/Widget.entitlements $APP/PlugIns/KurulWidget.appex
+          codesign -f -s - --entitlements App/App.entitlements $APP
+          mkdir Payload && cp -R $APP Payload/ && zip -qry Kurul.ipa Payload; ls -lh Kurul.ipa
+      - uses: actions/upload-artifact@v5
+        with: { name: Kurul-ipa, path: src/Kurul/ios/Kurul.ipa, retention-days: 14 }
+      - name: Yayımla
+        if: needs.config.outputs.publish == 'true'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp App/Assets.xcassets/AppIcon.appiconset/icon.png icon.png
+          python3 - <<'PY'
+          import json,os,datetime
+          v="1.0.${{ github.run_number }}"; base="https://github.com/${{ github.repository }}/releases/download/kurul"
+          json.dump({"name":"Kurul","identifier":"com.calpdev.kurul.source","apps":[{"name":"Kurul","bundleIdentifier":"com.calpdev.kurul","developerName":"CalpDev","iconURL":base+"/icon.png","localizedDescription":"Slaytlar, kartlar, çıkmışlar ve çalışma temposu.","version":v,"versionDate":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),
+            "versions":[{"version":v,"buildVersion":"${{ github.run_number }}","date":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),"minOSVersion":"17.0"}]}]},open("source.json","w"),ensure_ascii=False,indent=1)
+          PY
+          gh release view kurul -R ${{ github.repository }} >/dev/null 2>&1 || gh release create kurul -R ${{ github.repository }} --prerelease --latest=false --title "Kurul" --notes "SideStore kaynağı: https://github.com/${{ github.repository }}/releases/download/kurul/source.json"
+          gh release upload kurul Kurul.ipa source.json icon.png --clobber -R ${{ github.repository }}
+
+  shots:
+    name: Ekran görüntüleri
+    needs: config
+    if: needs.config.outputs.shots != ''
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults: { run: { working-directory: src/Kurul/ios } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: CalpDev/FocusKeeper, ref: "${{ needs.config.outputs.sha }}", token: "${{ secrets.SOURCE_TOKEN }}", path: src, persist-credentials: false }
+      - name: Derle ve aç
+        env: { SHOTS: "${{ needs.config.outputs.shots }}" }
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"
+          D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; print(([x for x in d if "iPad Pro" in x["name"] and "11" in x["name"]] or [x for x in d if "iPad" in x["name"]])[-1]["udid"])')
+          xcrun simctl boot $D
+          brew install xcodegen >/dev/null; xcodegen generate
+          xcodebuild -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > sim.log 2>&1 || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" sim.log || { grep -E "error:" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60; exit 1; }
+          xcrun simctl bootstatus $D; mkdir shots; FAIL=0
+          xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kurul.app
+          for P in $SHOTS; do
+            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P >/dev/null; sleep 7
+            xcrun simctl spawn $D launchctl list | grep -q com.calpdev.kurul || { echo "::error::Çöktü: $P"; FAIL=1; }
+            xcrun simctl io $D screenshot shots/$P.png >/dev/null 2>&1
+          done
+          find ~/Library/Logs/DiagnosticReports -name 'Kurul*' -newer sim.log -exec sh -c 'grep -m1 -A3 "\"termination\"" "$1"; grep -oE "\"symbol\":\"[^\"]+\"" "$1" | head -12' _ {} \; || true
+          exit $FAIL
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: shots, path: src/Kurul/ios/shots, if-no-files-found: ignore, retention-days: 7 }
