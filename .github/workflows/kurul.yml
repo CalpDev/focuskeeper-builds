@@ -55,22 +55,9 @@ jobs:
           APP=build/Build/Products/Release-iphoneos/Kurul.app
           codesign -f -s - --entitlements Widget/Widget.entitlements $APP/PlugIns/KurulWidget.appex
           codesign -f -s - --entitlements App/App.entitlements $APP
-          mkdir Payload && cp -R $APP Payload/ && zip -qry Kurul.ipa Payload; ls -lh Kurul.ipa
+          mkdir Payload && cp -R $APP Payload/ && zip -qry Kurul.ipa Payload; ls -lh Kurul.ipa; cp App/Assets.xcassets/AppIcon.appiconset/icon.png icon.png
       - uses: actions/upload-artifact@v5
-        with: { name: Kurul-ipa, path: src/Kurul/ios/Kurul.ipa, retention-days: 14 }
-      - name: Yayımla
-        if: needs.config.outputs.publish == 'true'
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          cp App/Assets.xcassets/AppIcon.appiconset/icon.png icon.png
-          python3 - <<'PY'
-          import json,os,datetime
-          v="1.0.${{ github.run_number }}"; base="https://github.com/${{ github.repository }}/releases/download/kurul"
-          json.dump({"name":"Kurul","identifier":"com.calpdev.kurul.source","apps":[{"name":"Kurul","bundleIdentifier":"com.calpdev.kurul","developerName":"CalpDev","iconURL":base+"/icon.png","localizedDescription":"Slaytlar, kartlar, çıkmışlar ve çalışma temposu.","version":v,"versionDate":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),
-            "versions":[{"version":v,"buildVersion":"${{ github.run_number }}","date":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),"minOSVersion":"17.0"}]}]},open("source.json","w"),ensure_ascii=False,indent=1)
-          PY
-          gh release view kurul -R ${{ github.repository }} >/dev/null 2>&1 || gh release create kurul -R ${{ github.repository }} --prerelease --latest=false --title "Kurul" --notes "SideStore kaynağı: https://github.com/${{ github.repository }}/releases/download/kurul/source.json"
-          gh release upload kurul Kurul.ipa source.json icon.png --clobber -R ${{ github.repository }}
+        with: { name: Kurul-ipa, path: "src/Kurul/ios/Kurul.ipa\nsrc/Kurul/ios/icon.png", retention-days: 14 }
 
   shots:
     name: Ekran görüntüleri
@@ -99,14 +86,38 @@ jobs:
           xcrun simctl bootstatus $D; mkdir shots; FAIL=0
           xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kurul.app
           for P in $SHOTS; do
-            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P -land $LAND >/dev/null; sleep 7
+            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P -land $LAND >/dev/null; sleep 5
             xcrun simctl spawn $D launchctl list | grep -q com.calpdev.kurul || { echo "::error::Çöktü: $P"; FAIL=1; }
             xcrun simctl io $D screenshot shots/$P.png >/dev/null 2>&1
           done
           [ $LAND = YES ] && sips -r 270 shots/*.png >/dev/null
           sips -Z 1400 shots/*.png >/dev/null
           find ~/Library/Logs/DiagnosticReports -name 'Kurul*' -newer sim.log -exec sh -c 'grep -m1 -A3 "\"termination\"" "$1"; grep -oE "\"symbol\":\"[^\"]+\"" "$1" | head -12' _ {} \; || true
+          # Yalnızca örnek veri içeren küçük JPEG'ler günlüğe yazılır.
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null; echo "SHOT_BEGIN $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "SHOT_END"; done
           exit $FAIL
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "shots-${{ matrix.look }}", path: src/Kurul/ios/shots, if-no-files-found: ignore, retention-days: 7 }
+
+  # Ekran testi başarısızsa yayımlanmaz.
+  publish:
+    name: SideStore kaynağına yayımla
+    needs: [config, ipa, shots]
+    if: ${{ !cancelled() && needs.config.outputs.publish == 'true' && needs.ipa.result == 'success' && needs.shots.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: Kurul-ipa }
+      - name: Yayımla
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 - <<'PY'
+          import json,os,datetime
+          v="1.0.${{ github.run_number }}"; base="https://github.com/${{ github.repository }}/releases/download/kurul"
+          json.dump({"name":"Kurul","identifier":"com.calpdev.kurul.source","apps":[{"name":"Kurul","bundleIdentifier":"com.calpdev.kurul","developerName":"CalpDev","iconURL":base+"/icon.png","localizedDescription":"Slaytlar, kartlar, çıkmışlar ve çalışma temposu.","version":v,"versionDate":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),
+            "versions":[{"version":v,"buildVersion":"${{ github.run_number }}","date":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),"minOSVersion":"17.0"}]}]},open("source.json","w"),ensure_ascii=False,indent=1)
+          PY
+          gh release view kurul -R ${{ github.repository }} >/dev/null 2>&1 || gh release create kurul -R ${{ github.repository }} --prerelease --latest=false --title "Kurul" --notes "SideStore kaynağı: https://github.com/${{ github.repository }}/releases/download/kurul/source.json"
+          gh release upload kurul Kurul.ipa source.json icon.png --clobber -R ${{ github.repository }}
