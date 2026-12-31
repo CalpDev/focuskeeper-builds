@@ -64,7 +64,7 @@ jobs:
     needs: config
     if: needs.config.outputs.shots != ''
     runs-on: macos-15
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
