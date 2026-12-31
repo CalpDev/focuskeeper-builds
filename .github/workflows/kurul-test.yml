@@ -1,0 +1,28 @@
+name: Kurul test IPA'sı
+
+# Ekran testleri bitmeden denemek için: kurul-test.json içindeki çalıştırmanın IPA'sını ayrı "kurul-test" sürümüne koyar.
+# SideStore kaynağına ("kurul") dokunmaz.
+on:
+  push:
+    branches: ["claude/inspiring-gates-qg9qiy"]
+    paths: ["kurul-test.json"]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -e
+          run=$(jq -er '.run | numbers' kurul-test.json)
+          gh run download "$run" -R "$R" -n Kurul-ipa -D out
+          ipa=$(find out -name Kurul.ipa | head -1); unzip -tq "$ipa"
+          n=$(gh api "repos/$R/actions/runs/$run" --jq .run_number); mv "$ipa" "Kurul-test-$n.ipa"
+          gh release view kurul-test -R "$R" >/dev/null 2>&1 || gh release create kurul-test -R "$R" --prerelease --latest=false --title "Kurul (test)" --notes "Ekran testleri bitmemiş deneme sürümleri."
+          gh release upload kurul-test "Kurul-test-$n.ipa" --clobber -R "$R"
