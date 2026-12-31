@@ -81,18 +81,10 @@ jobs:
           LAND=NO; [ $LOOK = ipad-yatay ] && LAND=YES
           xcrun simctl boot $D
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
-          xcodebuild -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > sim.log 2>&1 || true
-          grep -q "\*\* BUILD SUCCEEDED \*\*" sim.log || { grep -E "error:" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60; exit 1; }
-          xcrun simctl bootstatus $D; mkdir shots; FAIL=0
-          xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kurul.app
-          for P in $SHOTS; do
-            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P -land $LAND >/dev/null; sleep 5
-            xcrun simctl spawn $D launchctl list | grep -q com.calpdev.kurul || { echo "::error::Çöktü: $P"; FAIL=1; }
-            xcrun simctl io $D screenshot shots/$P.png >/dev/null 2>&1
-          done
-          [ $LAND = YES ] && sips -r 270 shots/*.png >/dev/null
-          sips -Z 1400 shots/*.png >/dev/null
-          find ~/Library/Logs/DiagnosticReports -name 'Kurul*' -newer sim.log -exec sh -c 'grep -m1 -A3 "\"termination\"" "$1"; grep -oE "\"symbol\":\"[^\"]+\"" "$1" | head -12' _ {} \; || true
+          export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
+          xcodebuild test -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
+          grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
+          sips -Z 1400 shots/*.png >/dev/null || true
           # Yalnızca örnek veri içeren küçük JPEG'ler günlüğe yazılır.
           for f in shots/*.png; do sips -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null; echo "SHOT_BEGIN $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | fold -w 4000; echo "SHOT_END"; done
           exit $FAIL
