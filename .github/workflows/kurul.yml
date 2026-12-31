@@ -78,15 +78,20 @@ jobs:
     if: needs.config.outputs.shots != ''
     runs-on: macos-15
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        look: [ipad-yatay, ipad-dikey, iphone]
     defaults: { run: { working-directory: src/Kurul/ios } }
     steps:
       - uses: actions/checkout@v5
         with: { repository: CalpDev/FocusKeeper, ref: "${{ needs.config.outputs.sha }}", token: "${{ secrets.SOURCE_TOKEN }}", path: src, persist-credentials: false }
       - name: Derle ve aç
-        env: { SHOTS: "${{ needs.config.outputs.shots }}" }
+        env: { SHOTS: "${{ needs.config.outputs.shots }}", LOOK: "${{ matrix.look }}" }
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"
-          D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; print(([x for x in d if "iPad Pro" in x["name"] and "11" in x["name"]] or [x for x in d if "iPad" in x["name"]])[-1]["udid"])')
+          D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,os; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; pad="ipad" in os.environ["LOOK"]; want=[x for x in d if ("iPad Pro" in x["name"] and "11" in x["name"] if pad else "iPhone" in x["name"] and "Pro" in x["name"] and "Max" not in x["name"])] or [x for x in d if ("iPad" if pad else "iPhone") in x["name"]]; print(want[-1]["udid"])')
+          LAND=NO; [ $LOOK = ipad-yatay ] && LAND=YES
           xcrun simctl boot $D
           brew install xcodegen >/dev/null; xcodegen generate
           xcodebuild -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > sim.log 2>&1 || true
@@ -94,12 +99,14 @@ jobs:
           xcrun simctl bootstatus $D; mkdir shots; FAIL=0
           xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kurul.app
           for P in $SHOTS; do
-            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P >/dev/null; sleep 7
+            xcrun simctl launch --terminate-running-process $D com.calpdev.kurul -demo $P -land $LAND >/dev/null; sleep 7
             xcrun simctl spawn $D launchctl list | grep -q com.calpdev.kurul || { echo "::error::Çöktü: $P"; FAIL=1; }
             xcrun simctl io $D screenshot shots/$P.png >/dev/null 2>&1
           done
+          [ $LAND = YES ] && sips -r 270 shots/*.png >/dev/null
+          sips -Z 1400 shots/*.png >/dev/null
           find ~/Library/Logs/DiagnosticReports -name 'Kurul*' -newer sim.log -exec sh -c 'grep -m1 -A3 "\"termination\"" "$1"; grep -oE "\"symbol\":\"[^\"]+\"" "$1" | head -12' _ {} \; || true
           exit $FAIL
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: shots, path: src/Kurul/ios/shots, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "shots-${{ matrix.look }}", path: src/Kurul/ios/shots, if-no-files-found: ignore, retention-days: 7 }
