@@ -23,10 +23,12 @@ jobs:
       sha: ${{ steps.c.outputs.sha }}
       shots: ${{ steps.c.outputs.shots }}
       publish: ${{ steps.c.outputs.publish }}
+      only: ${{ steps.c.outputs.only }}
+      looks: ${{ steps.c.outputs.looks }}
     steps:
       - uses: actions/checkout@v5
       - id: c
-        run: jq -r '"sha=\(.sha)\nshots=\(.shots // "")\npublish=\(.publish // false)"' kurul.json >> "$GITHUB_OUTPUT"
+        run: jq -r '"sha=\(.sha)\nshots=\(.shots // "")\npublish=\(.publish // false)\nonly=\(.only // "")\nlooks=\(.looks // ["ipad-yatay","ipad-dikey","iphone"] | tojson)"' kurul.json >> "$GITHUB_OUTPUT"
 
   ipa:
     name: Derle ve IPA üret
@@ -68,13 +70,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        look: [ipad-yatay, ipad-dikey, iphone]
+        look: ${{ fromJSON(needs.config.outputs.looks) }}
     defaults: { run: { working-directory: src/Kurul/ios } }
     steps:
       - uses: actions/checkout@v5
         with: { repository: CalpDev/FocusKeeper, ref: "${{ needs.config.outputs.sha }}", token: "${{ secrets.SOURCE_TOKEN }}", path: src, persist-credentials: false }
       - name: Derle ve aç
-        env: { SHOTS: "${{ needs.config.outputs.shots }}", LOOK: "${{ matrix.look }}" }
+        env: { SHOTS: "${{ needs.config.outputs.shots }}", LOOK: "${{ matrix.look }}", ONLY: "${{ needs.config.outputs.only }}" }
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"
           D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,os; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; pad="ipad" in os.environ["LOOK"]; want=[x for x in d if ("iPad Pro" in x["name"] and "11" in x["name"] if pad else "iPhone" in x["name"] and "Pro" in x["name"] and "Max" not in x["name"])] or [x for x in d if ("iPad" if pad else "iPhone") in x["name"]]; print(want[-1]["udid"])')
@@ -82,7 +84,9 @@ jobs:
           xcrun simctl boot $D
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
-          xcodebuild test -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
+          # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
+          PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
+          xcodebuild test ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true
           # Yalnızca örnek veri içeren küçük JPEG'ler günlüğe yazılır.
@@ -96,7 +100,7 @@ jobs:
   publish:
     name: SideStore kaynağına yayımla
     needs: [config, ipa, shots]
-    if: ${{ !cancelled() && needs.config.outputs.publish == 'true' && needs.ipa.result == 'success' && needs.shots.result != 'failure' }}
+    if: ${{ !cancelled() && needs.config.outputs.publish == 'true' && needs.config.outputs.only == '' && needs.ipa.result == 'success' && needs.shots.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
