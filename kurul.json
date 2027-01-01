@@ -1,10 +1,10 @@
 {
-  "sha": "ddc5826f7fc337374404db75227ab07dcde116ba",
+  "sha": "60a9894d54f7ee229a17682d4498296a7e7c88fb",
   "shots": "bugun cikmis",
   "publish": false,
   "only": "testMarkTable",
   "looks": [
     "ipad-dikey"
   ],
-  "at": 1798772132
+  "at": 1798772568
 }
