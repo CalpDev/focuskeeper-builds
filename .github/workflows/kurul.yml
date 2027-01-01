@@ -33,7 +33,7 @@ jobs:
   ipa:
     name: Derle ve IPA üret
     needs: config
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     defaults: { run: { working-directory: src/Kurul/ios } }
     steps:
@@ -41,7 +41,7 @@ jobs:
         with: { repository: CalpDev/FocusKeeper, ref: "${{ needs.config.outputs.sha }}", token: "${{ secrets.SOURCE_TOKEN }}", path: src, persist-credentials: false }
       - name: Xcode
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"; xcodebuild -version
+          for x in $(ls -d /Applications/Xcode_*.app | sort -V); do case "$x $(readlink "$x")" in *[Cc]andidate*|*[Bb]eta*) ;; *) XC=$x ;; esac; done; sudo xcode-select -s "$XC/Contents/Developer"; xcodebuild -version
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
       - name: Derle
         run: |
@@ -65,7 +65,7 @@ jobs:
     name: Ekran görüntüleri
     needs: config
     if: needs.config.outputs.shots != ''
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -78,7 +78,7 @@ jobs:
       - name: Derle ve aç
         env: { SHOTS: "${{ needs.config.outputs.shots }}", LOOK: "${{ matrix.look }}", ONLY: "${{ needs.config.outputs.only }}" }
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer"
+          for x in $(ls -d /Applications/Xcode_*.app | sort -V); do case "$x $(readlink "$x")" in *[Cc]andidate*|*[Bb]eta*) ;; *) XC=$x ;; esac; done; sudo xcode-select -s "$XC/Contents/Developer"
           D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,os; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; pad="ipad" in os.environ["LOOK"]; want=[x for x in d if ("iPad Pro" in x["name"] and "11" in x["name"] if pad else "iPhone" in x["name"] and "Pro" in x["name"] and "Max" not in x["name"])] or [x for x in d if ("iPad" if pad else "iPhone") in x["name"]]; print(want[-1]["udid"])')
           LAND=NO; [ $LOOK = ipad-yatay ] && LAND=YES
           xcrun simctl boot $D
