@@ -1,11 +1,12 @@
 {
-  "sha": "eb31df109f81724ddbfecc4691e4787c2f3086da",
+  "sha": "6507d3e40aba318d85c3e046dd92d9770bf216e7",
   "shots": "bugun notlar cikmis",
   "publish": true,
-  "only": "testMarkTable testEraseMark testLooks testListMode",
+  "only": "",
   "looks": [
+    "ipad-yatay",
     "ipad-dikey",
     "iphone"
   ],
-  "at": 1798851199
+  "at": 1798852800
 }
