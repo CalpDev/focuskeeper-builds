@@ -87,8 +87,8 @@ jobs:
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
-          # Tek test verilirse ardı ardına 12 kez koşar: ara sıra çıkan hata böyle yakalanır.
-          [ $(echo $ONLY | wc -w) = 1 ] && PICK+=(-test-iterations 12) || true
+          # Tek test verilirse ardı ardına 20 kez koşar: ara sıra çıkan hata böyle yakalanır.
+          [ $(echo $ONLY | wc -w) = 1 ] && PICK+=(-test-iterations 20) || true
           # Derleme ve simülatörün açılışı aynı anda olunca makine dakikalarca donuyordu: önce derlenir, sonra simülatör açılır, yük düşünce test başlar.
           xcodebuild build-for-testing -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > derle.log 2>&1 || { FAIL=1; cp derle.log sim.log; }
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null || true
