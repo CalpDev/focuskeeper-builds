@@ -92,7 +92,7 @@ jobs:
           # Derleme ve simülatörün açılışı aynı anda olunca makine dakikalarca donuyordu: önce derlenir, sonra simülatör açılır, yük düşünce test başlar.
           xcodebuild build-for-testing -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > derle.log 2>&1 || { FAIL=1; cp derle.log sim.log; }
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null || true
-          for t in $(seq 18); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 10; done; echo "Yük $L, $((t * 10)) sn beklendi"
+          for t in $(seq $([ -n "$ONLY" ] && echo 6 || echo 48)); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 10; done; echo "Yük $L, $((t * 10)) sn beklendi"
           # Makinenin nabzı: uygulama donunca suçlu uygulama mı, bütün makine mi? Yük, bellek ve en çok işlemci kullananlar yazılır.
           ( python3 - <<'PY' &
           import time,subprocess,os
@@ -105,7 +105,10 @@ jobs:
               if gap>4: state(f"{stamp} MAKİNE {gap:.0f} sn durdu")
               try: c=open("/tmp/kurul-donma.txt").read().count("yanıtsız")
               except OSError: c=0
-              if c>seen: seen=c; state(f"{stamp} uygulama donması")
+              if c>seen:
+                  seen=c; state(f"{stamp} uygulama donması")
+                  # Donma anında ana iş parçacığı nerede bekliyor?
+                  if seen<=40: run("P=$(pgrep -n -x Kurul); [ -n \"$P\" ] && sample $P 2 -mayDie -file /tmp/yigin-%d.txt" % seen)
               elif n%60==0: state(f"{stamp} dakikalık")
               last=time.time()
           PY
@@ -114,6 +117,7 @@ jobs:
           [ $FAIL = 0 ] && { xcodebuild test-without-building ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1; }
           kill $WATCH 2>/dev/null || true
           pkill -f nabiz 2>/dev/null || true; cut -c1-420 /tmp/nabiz.txt | sed 's/^/NABIZ /' | tail -n 90 || true
+          for f in $(ls -tr /tmp/yigin-*.txt 2>/dev/null); do echo "YIGIN $f $(grep -m1 'Date/Time' $f)"; awk '/Call graph/{g=1} g&&/Thread_/{n++} n==2{exit} g' $f | sed -E 's/^[ +!:|]*//; s/\[0x[0-9a-f,x]*\]//g; s/load address 0x[0-9a-f]+ \+ //' | cut -c1-170 | tail -n 42; done || true
           echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 400 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true

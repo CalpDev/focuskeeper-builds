@@ -3,11 +3,10 @@
   "shots": "bugun cikmis",
   "publish": false,
   "version": "1.1",
-  "only": "testMisses",
+  "only": "testDarkPage",
   "looks": [
-    "ipad-yatay",
-    "ipad-dikey",
-    "iphone"
+    "iphone",
+    "ipad-dikey"
   ],
-  "at": 1798877016
+  "at": 1798881047
 }
