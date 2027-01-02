@@ -87,6 +87,8 @@ jobs:
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
+          # Tek test verilirse ardı ardına 12 kez koşar: ara sıra çıkan hata böyle yakalanır.
+          [ $(echo $ONLY | wc -w) = 1 ] && PICK+=(-test-iterations 12) || true
           # Derleme ve simülatörün açılışı aynı anda olunca makine dakikalarca donuyordu: önce derlenir, sonra simülatör açılır, yük düşünce test başlar.
           xcodebuild build-for-testing -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > derle.log 2>&1 || { FAIL=1; cp derle.log sim.log; }
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null || true
@@ -112,7 +114,7 @@ jobs:
           [ $FAIL = 0 ] && { xcodebuild test-without-building ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1; }
           kill $WATCH 2>/dev/null || true
           pkill -f nabiz 2>/dev/null || true; cut -c1-420 /tmp/nabiz.txt | sed 's/^/NABIZ /' | tail -n 90 || true
-          echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 30 /tmp/kurul-donma.txt 2>/dev/null || true
+          echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 400 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true
           # Yalnızca örnek veri içeren küçük JPEG'ler günlüğe yazılır.
