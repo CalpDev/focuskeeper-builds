@@ -1,13 +1,13 @@
 {
   "sha": "cc02df7569a7a7067a68a6d7b0c6b177df9d4f7d",
-  "shots": "bugun cikmis",
-  "publish": false,
+  "shots": "bugun notlar cikmis",
+  "publish": true,
   "version": "1.1.2",
-  "only": "testInkShows testInkSurvives testInk testEraseMark testMarkTable",
+  "only": "",
   "looks": [
     "ipad-yatay",
     "ipad-dikey",
     "iphone"
   ],
-  "at": 1798905569
+  "at": 1798905579
 }
