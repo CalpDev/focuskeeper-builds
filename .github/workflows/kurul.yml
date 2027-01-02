@@ -88,7 +88,24 @@ jobs:
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
+          # Arayüz donunca uygulamanın o an ne yaptığını örnekler.
+          ( N=0; while sleep 1; do C=$(grep -c "yanıtsız" /tmp/kurul-donma.txt 2>/dev/null || true); if [ "${C:-0}" -gt $N ]; then N=$C; P=$(pgrep -x Kurul | tail -1); [ -n "$P" ] && [ $N -le 14 ] && sample $P 2 -mayDie -file /tmp/ornek-$N.txt >/dev/null 2>&1; fi; done ) &
+          WATCH=$!
           xcodebuild test ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
+          kill $WATCH 2>/dev/null || true
+          python3 - <<'PY' || true
+          import glob,re
+          for f in sorted(glob.glob("/tmp/ornek-*.txt"),key=lambda x:int(re.findall(r"\d+",x)[0])):
+              L=open(f,errors="ignore").read().split("\n"); i=next((n for n,l in enumerate(L) if "com.apple.main-thread" in l),None)
+              if i is None: continue
+              path=[]; depth=-1
+              for l in L[i:]:
+                  m=re.match(r"^([ +!:|]*)(\d+) (.*)$",l)
+                  if not m: break
+                  if len(m[1])<=depth: break
+                  depth=len(m[1]); path.append((m[2],re.sub(r"  ?\[0x.*","",m[3])[:110]))
+              print("ORNEK",f); [print("ORNEK  ",c,t) for c,t in path[-34:]]
+          PY
           echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 30 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true
