@@ -26,10 +26,11 @@ jobs:
       publish: ${{ steps.c.outputs.publish }}
       only: ${{ steps.c.outputs.only }}
       looks: ${{ steps.c.outputs.looks }}
+      version: ${{ steps.c.outputs.version }}
     steps:
       - uses: actions/checkout@v5
       - id: c
-        run: jq -r '"sha=\(.sha)\nshots=\(.shots // "")\npublish=\(.publish // false)\nonly=\(.only // "")\nlooks=\(.looks // ["ipad-yatay","ipad-dikey","iphone"] | tojson)"' kurul.json >> "$GITHUB_OUTPUT"
+        run: jq -r '"sha=\(.sha)\nshots=\(.shots // "")\npublish=\(.publish // false)\nonly=\(.only // "")\nversion=\(.version // "" | if test("^[0-9]+(\\.[0-9]+){1,2}$") then . else error("version") end)\nlooks=\(.looks // ["ipad-yatay","ipad-dikey","iphone"] | tojson)"' kurul.json >> "$GITHUB_OUTPUT"
 
   ipa:
     name: Derle ve IPA üret
@@ -46,7 +47,7 @@ jobs:
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
       - name: Derle
         run: |
-          VERSION=1.0.${{ github.run_number }}
+          VERSION=${{ needs.config.outputs.version }}
           xcodebuild -project Kurul.xcodeproj -scheme Kurul -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
             MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 || true
           # Açık depo: günlükte kod satırı değil, yalnızca hata iletileri görünür.
@@ -113,9 +114,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,os,datetime
-          v="1.0.${{ github.run_number }}"; base="https://github.com/${{ github.repository }}/releases/download/kurul"
-          json.dump({"name":"Kurul","identifier":"com.calpdev.kurul.source","apps":[{"name":"Kurul","bundleIdentifier":"com.calpdev.kurul","developerName":"CalpDev","iconURL":base+"/icon.png","localizedDescription":"Slaytlar, kartlar, çıkmışlar ve çalışma temposu.","version":v,"versionDate":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),
-            "versions":[{"version":v,"buildVersion":"${{ github.run_number }}","date":datetime.date.today().isoformat(),"downloadURL":base+"/Kurul.ipa","size":os.path.getsize("Kurul.ipa"),"minOSVersion":"17.0"}]}]},open("source.json","w"),ensure_ascii=False,indent=1)
+          v="${{ needs.config.outputs.version }}"; base="https://github.com/${{ github.repository }}/releases/download/kurul"
+          json.dump({"name":"Kurul","identifier":"com.calpdev.kurul.source","apps":[{"name":"Kurul","bundleIdentifier":"com.calpdev.kurul","developerName":"CalpDev","iconURL":base+"/icon.png","localizedDescription":"Slaytlar, kartlar, çıkmışlar ve çalışma temposu.","version":v,"versionDate":datetime.date.today().isoformat(),"downloadURL":f"{base}/Kurul-{v}.ipa","size":os.path.getsize("Kurul.ipa"),
+            "versions":[{"version":v,"buildVersion":"${{ github.run_number }}","date":datetime.date.today().isoformat(),"downloadURL":f"{base}/Kurul-{v}.ipa","size":os.path.getsize("Kurul.ipa"),"minOSVersion":"17.0"}]}]},open("source.json","w"),ensure_ascii=False,indent=1)
           PY
           gh release view kurul -R ${{ github.repository }} >/dev/null 2>&1 || gh release create kurul -R ${{ github.repository }} --prerelease --latest=false --title "Kurul" --notes "SideStore kaynağı: https://github.com/${{ github.repository }}/releases/download/kurul/source.json"
-          gh release upload kurul Kurul.ipa source.json icon.png --clobber -R ${{ github.repository }}
+          cp Kurul.ipa "Kurul-${{ needs.config.outputs.version }}.ipa"
+          gh release upload kurul Kurul.ipa "Kurul-${{ needs.config.outputs.version }}.ipa" icon.png --clobber -R ${{ github.repository }}
+          # Kaynak en son değişir; gösterdiği dosya hep yerindedir.
+          gh release upload kurul source.json --clobber -R ${{ github.repository }}
