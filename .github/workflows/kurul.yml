@@ -90,7 +90,7 @@ jobs:
           # Derleme ve simülatörün açılışı aynı anda olunca makine dakikalarca donuyordu: önce derlenir, sonra simülatör açılır, yük düşünce test başlar.
           xcodebuild build-for-testing -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > derle.log 2>&1 || { FAIL=1; cp derle.log sim.log; }
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null || true
-          for t in $(seq 48); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 10; done; echo "Yük $L, $((t * 10)) sn beklendi"
+          for t in $(seq 18); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 10; done; echo "Yük $L, $((t * 10)) sn beklendi"
           # Makinenin nabzı: uygulama donunca suçlu uygulama mı, bütün makine mi? Yük, bellek ve en çok işlemci kullananlar yazılır.
           ( python3 - <<'PY' &
           import time,subprocess,os
