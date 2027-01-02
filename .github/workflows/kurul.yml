@@ -115,6 +115,7 @@ jobs:
           [ $FAIL = 0 ] && { xcodebuild test-without-building ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1; }
           kill $WATCH 2>/dev/null || true
           pkill -f nabiz 2>/dev/null || true; cut -c1-420 /tmp/nabiz.txt | sed 's/^/NABIZ /' | tail -n 90 || true
+          echo "UYARI $(wc -c < /tmp/kurul-uyari.txt 2>/dev/null) bayt"; grep -vi "system font\|CTFont" /tmp/kurul-uyari.txt 2>/dev/null | cut -c1-240 | sort | uniq -c | sort -rn | head -n 15 || true
           echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 1500 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true

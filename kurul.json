@@ -1,13 +1,13 @@
 {
-  "sha": "ef5801cf66d7f3b183229577c0795c9043760ef8",
+  "sha": "b0ae778b5de7f923658f3fb89ad2d0bb233f49f3",
   "shots": "bugun cikmis",
   "publish": false,
   "version": "1.1",
   "only": "testDarkPage",
   "looks": [
-    "iphone",
+    "ipad-yatay",
     "ipad-dikey",
-    "ipad-yatay"
+    "iphone"
   ],
-  "at": 1798882792
+  "at": 1798884460
 }
