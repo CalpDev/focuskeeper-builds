@@ -12,7 +12,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: kurul-${{ github.ref }}
+  # Yalnızca seçilmiş testlerle yapılan kısa derleme, süren tam testi kesmez.
+  group: kurul-${{ contains(github.event.head_commit.message, '[kisa]') && 'kisa' || 'tam' }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
