@@ -68,7 +68,7 @@ jobs:
     needs: config
     if: needs.config.outputs.shots != ''
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -83,12 +83,14 @@ jobs:
           for x in $(ls -d /Applications/Xcode_*.app | sort -V); do case "$x $(readlink "$x")" in *[Cc]andidate*|*[Bb]eta*) ;; *) XC=$x ;; esac; done; sudo xcode-select -s "$XC/Contents/Developer"
           D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,os; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; pad="ipad" in os.environ["LOOK"]; want=[x for x in d if ("iPad Pro" in x["name"] and "11" in x["name"] if pad else "iPhone" in x["name"] and "Pro" in x["name"] and "Max" not in x["name"])] or [x for x in d if ("iPad" if pad else "iPhone") in x["name"]]; print(want[-1]["udid"])')
           LAND=NO; [ $LOOK = ipad-yatay ] && LAND=YES
-          xcrun simctl boot $D
-          ( time xcrun simctl bootstatus $D -b > /dev/null ) 2>&1 | grep real || true
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
+          # Derleme ve simülatörün açılışı aynı anda olunca makine dakikalarca donuyordu: önce derlenir, sonra simülatör açılır, yük düşünce test başlar.
+          xcodebuild build-for-testing -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > derle.log 2>&1 || { FAIL=1; cp derle.log sim.log; }
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null || true
+          for t in $(seq 48); do L=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$L" -lt 40 ] && break; sleep 10; done; echo "Yük $L, $((t * 10)) sn beklendi"
           # Makinenin nabzı: uygulama donunca suçlu uygulama mı, bütün makine mi? Yük, bellek ve en çok işlemci kullananlar yazılır.
           ( python3 - <<'PY' &
           import time,subprocess,os
@@ -107,7 +109,7 @@ jobs:
           PY
           wait ) &
           WATCH=$!
-          xcodebuild test ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
+          [ $FAIL = 0 ] && { xcodebuild test-without-building ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1; }
           kill $WATCH 2>/dev/null || true
           pkill -f nabiz 2>/dev/null || true; cut -c1-420 /tmp/nabiz.txt | sed 's/^/NABIZ /' | tail -n 90 || true
           echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 30 /tmp/kurul-donma.txt 2>/dev/null || true

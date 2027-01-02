@@ -1,12 +1,13 @@
 {
   "sha": "0219288bc7b369dd357598105b057ae19ba61c91",
-  "shots": "bugun notlar kartlar okuyucu cikmis",
-  "publish": false,
+  "shots": "bugun notlar cikmis",
+  "publish": true,
   "version": "1.1",
-  "only": "testAutoTimer testBoard testHoldLine testScreens testVersionNotice testHiddenGame",
+  "only": "",
   "looks": [
-    "iphone",
-    "ipad-yatay"
+    "ipad-yatay",
+    "ipad-dikey",
+    "iphone"
   ],
-  "at": 1798863971
+  "at": 1798865388
 }
