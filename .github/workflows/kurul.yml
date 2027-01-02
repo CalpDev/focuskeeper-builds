@@ -84,28 +84,32 @@ jobs:
           D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,os; d=[x for r,l in json.load(sys.stdin)["devices"].items() if "iOS" in r for x in l]; pad="ipad" in os.environ["LOOK"]; want=[x for x in d if ("iPad Pro" in x["name"] and "11" in x["name"] if pad else "iPhone" in x["name"] and "Pro" in x["name"] and "Max" not in x["name"])] or [x for x in d if ("iPad" if pad else "iPhone") in x["name"]]; print(want[-1]["udid"])')
           LAND=NO; [ $LOOK = ipad-yatay ] && LAND=YES
           xcrun simctl boot $D
+          ( time xcrun simctl bootstatus $D -b > /dev/null ) 2>&1 | grep real || true
           curl -fsSL --retry 5 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && /tmp/xg/xcodegen/bin/xcodegen generate || { brew install xcodegen >/dev/null; xcodegen generate; }
           export TEST_RUNNER_KURUL_SHOTS=$PWD/shots TEST_RUNNER_KURUL_LAND=$([ $LOOK = ipad-yatay ] && echo 1 || echo 0) TEST_RUNNER_KURUL_PAGES="$SHOTS"; mkdir -p shots; FAIL=0
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
-          # Arayüz donunca uygulamanın o an ne yaptığını örnekler.
-          ( N=0; while sleep 1; do C=$(grep -c "yanıtsız" /tmp/kurul-donma.txt 2>/dev/null || true); if [ "${C:-0}" -gt $N ]; then N=$C; P=$(pgrep -x Kurul | tail -1); [ -n "$P" ] && [ $N -le 14 ] && sample $P 2 -mayDie -file /tmp/ornek-$N.txt >/dev/null 2>&1; fi; done ) &
+          # Makinenin nabzı: uygulama donunca suçlu uygulama mı, bütün makine mi? Yük, bellek ve en çok işlemci kullananlar yazılır.
+          ( python3 - <<'PY' &
+          import time,subprocess,os
+          run=lambda c:subprocess.run(c,shell=True,capture_output=True,text=True).stdout.strip()
+          out=open("/tmp/nabiz.txt","w",buffering=1); last=time.time(); seen=0; n=0
+          def state(t): out.write(t+" | yük "+run("sysctl -n vm.loadavg")+" | takas "+run("sysctl -n vm.swapusage")[:60]+" | "+run("ps -Ao %cpu,rss,comm -r | head -9 | tail -8 | awk '{n=split($3,a,\"/\"); printf \"%s%%/%dMB %s; \",$1,$2/1024,a[n]}'")+"\n")
+          while True:
+              time.sleep(1); now=time.time(); gap=now-last; last=now; n+=1
+              stamp=time.strftime("%H:%M:%S",time.gmtime(now))
+              if gap>4: state(f"{stamp} MAKİNE {gap:.0f} sn durdu")
+              try: c=open("/tmp/kurul-donma.txt").read().count("yanıtsız")
+              except OSError: c=0
+              if c>seen: seen=c; state(f"{stamp} uygulama donması")
+              elif n%60==0: state(f"{stamp} dakikalık")
+              last=time.time()
+          PY
+          wait ) &
           WATCH=$!
           xcodebuild test ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
           kill $WATCH 2>/dev/null || true
-          python3 - <<'PY' || true
-          import glob,re
-          for f in sorted(glob.glob("/tmp/ornek-*.txt"),key=lambda x:int(re.findall(r"\d+",x)[0])):
-              L=open(f,errors="ignore").read().split("\n"); i=next((n for n,l in enumerate(L) if "com.apple.main-thread" in l),None)
-              if i is None: continue
-              path=[]; depth=-1
-              for l in L[i:]:
-                  m=re.match(r"^([ +!:|]*)(\d+) (.*)$",l)
-                  if not m: break
-                  if len(m[1])<=depth: break
-                  depth=len(m[1]); path.append((m[2],re.sub(r"  ?\[0x.*","",m[3])[:110]))
-              print("ORNEK",f); [print("ORNEK  ",c,t) for c,t in path[-34:]]
-          PY
+          pkill -f nabiz 2>/dev/null || true; cut -c1-420 /tmp/nabiz.txt | sed 's/^/NABIZ /' | tail -n 90 || true
           echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 30 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true
