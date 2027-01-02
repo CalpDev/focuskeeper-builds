@@ -1,12 +1,12 @@
 {
-  "sha": "5ec6b5c3b032caa0c40dd76238524cfd1e1f39e4",
+  "sha": "7f4a91b025dbcac072f4731b934ca0487d1f88ab",
   "shots": "bugun notlar cikmis",
   "publish": false,
   "version": "1.1",
-  "only": "testVersion testLongNames testNothingLost",
+  "only": "testLongNames testVersion testVersionNotice testHiddenGame testLooks testListMode",
   "looks": [
     "iphone",
     "ipad-dikey"
   ],
-  "at": 1798860167
+  "at": 1798861544
 }
