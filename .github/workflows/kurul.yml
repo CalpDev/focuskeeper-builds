@@ -88,6 +88,7 @@ jobs:
           # only: yalnızca adı verilen testler (boşlukla ayrılmış); böyle bir koşu yayımlanmaz.
           PICK=(); for t in $ONLY; do PICK+=("-only-testing:KurulUITests/KurulUITests/$t"); done
           xcodebuild test ${PICK[@]+"${PICK[@]}"} -project Kurul.xcodeproj -scheme Kurul -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > sim.log 2>&1 || FAIL=1
+          echo "DONMA: $(grep -c yanıtsız /tmp/kurul-donma.txt 2>/dev/null || echo 0)"; tail -n 30 /tmp/kurul-donma.txt 2>/dev/null || true
           grep -E "error:|Test Case .*(passed|failed)|crashed" sim.log | sed -E 's#^.*/src/Kurul/ios/##' | sort -u | head -n 60 || true
           sips -Z 1400 shots/*.png >/dev/null || true
           # Yalnızca örnek veri içeren küçük JPEG'ler günlüğe yazılır.
