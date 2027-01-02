@@ -1,5 +1,5 @@
 {
-  "sha": "b6a444ae1d4d2ff50f75066238dd09f8617df065",
+  "sha": "cf605c6f4194a50bdfdf21853121fda02c7fa629",
   "shots": "bugun notlar cikmis",
   "publish": true,
   "only": "",
@@ -8,5 +8,5 @@
     "ipad-dikey",
     "iphone"
   ],
-  "at": 1798858704
+  "at": 1798858730
 }
